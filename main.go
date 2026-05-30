@@ -67,16 +67,21 @@ func turn(c Color, ppos PiecePos, state [8][8]Color) ([8][8]Color, bool) {
 		if vy == 1 {
 			return [8][8]Color{}, false
 		}
-		if vy == -1 {
-			if state[ppos.endY][ppos.endX] != None {
-				return [8][8]Color{}, false
-			} else {
-				return newState(state, ppos, c), true
-			}
+		// cannot move on piece
+		if state[ppos.endY][ppos.endX] != None {
+			return [8][8]Color{}, false
 		}
 
-		fmt.Printf("vx :%d\n", vx)
-		fmt.Printf("vy :%d\n", vy)
+		// simple move
+		if vy == -1 && absInit(vx) < 2 {
+			return simpleMove(state, ppos, c), true
+		}
+
+		if vy == -2 && absInit(vx) == 2 {
+			if state[ppos.endY - (vy / 2)][ppos.endX - (vx / 2)] == White {
+				return take(state, ppos, c, vx, vy), true
+			}
+		}
 	case Black:
 		fmt.Println("Black turn")
 
@@ -84,12 +89,45 @@ func turn(c Color, ppos PiecePos, state [8][8]Color) ([8][8]Color, bool) {
 		if c != state[ppos.startY][ppos.startX] {
 			return [8][8]Color{}, false
 		}
-	}
 
+		// Validate end position
+		//----------------------
+		vx := ppos.endX - ppos.startX
+		vy := ppos.endY - ppos.startY
+
+		// cannot move to 1 step back
+		if vy == -1 {
+			return [8][8]Color{}, false
+		}
+		// cannot move on piece
+		if state[ppos.endY][ppos.endX] != None {
+			return [8][8]Color{}, false
+		}
+
+		// simple move
+		if vy == 1 && absInit(vx) < 2 {
+			return simpleMove(state, ppos, c), true
+		}
+
+		// taking
+		if vy == 2 && absInit(vx) == 2 {
+			if state[ppos.endY - (vy / 2)][ppos.endX - (vx / 2)] == White {
+				return take(state, ppos, c, vx, vy), true
+			}
+		}
+
+	}
 	return state, false
 }
 
-func newState(state [8][8]Color, ppos PiecePos, c Color) [8][8]Color {
+func take(state [8][8]Color, ppos PiecePos, c Color, vx, vy int) [8][8]Color {
+	state[ppos.startY][ppos.startX] = None
+	state[ppos.endY][ppos.endX] = c
+	state[ppos.endY - (vy / 2)][ppos.endX - (vx / 2)] = None
+	return state
+}
+
+func simpleMove(state [8][8]Color, ppos PiecePos, c Color) [8][8]Color {
 	state[ppos.startY][ppos.startX] = None
 	state[ppos.endY][ppos.endX] = c
 	return state
@@ -97,18 +135,20 @@ func newState(state [8][8]Color, ppos PiecePos, c Color) [8][8]Color {
 
 func main() {
 
+	board := [8][8]Color{
+		{0, 2, 0, 2, 0, 2, 0, 2},
+		{2, 0, 2, 0, 2, 0, 2, 0},
+		{0, 2, 0, 2, 0, 2, 0, 2},
+		{0, 0, 0, 0, 0, 0, 0, 0},
+		{0, 0, 0, 0, 0, 0, 0, 0},
+		{1, 0, 1, 0, 1, 0, 1, 0},
+		{0, 1, 0, 1, 0, 1, 0, 1},
+		{1, 0, 1, 0, 1, 0, 1, 0},
+	}
+	whomovesnext := White
+
 	for {
 		fmt.Println("  ", "A", "B", "C", "D", "E", "F", "G", "H")
-		board := [8][8]Color{
-			{0, 2, 0, 2, 0, 2, 0, 2},
-			{2, 0, 2, 0, 2, 0, 2, 0},
-			{0, 2, 0, 2, 0, 2, 0, 2},
-			{0, 0, 0, 0, 0, 0, 0, 0},
-			{0, 0, 0, 0, 0, 0, 0, 0},
-			{1, 0, 1, 0, 1, 0, 1, 0},
-			{0, 1, 0, 1, 0, 1, 0, 1},
-			{1, 0, 1, 0, 1, 0, 1, 0},
-		}
 
 		for i, k := range board {
 			fmt.Println(i+1, k)
@@ -125,10 +165,17 @@ func main() {
 			if v, err := parseMove(text); err != nil {
 				fmt.Println(err)
 			} else {
-				if _, ok := turn(White, v, board); ok {
-					fmt.Println(" Ok good")
+				if nextBoard, ok := turn(whomovesnext, v, board); ok {
+					board = nextBoard
+					if whomovesnext == White {
+						whomovesnext = Black
+						fmt.Println("Next Black")
+					} else {
+						whomovesnext = White
+						fmt.Println("Next White")
+					}
 				} else {
-					fmt.Println("no turn")
+					fmt.Println(err)
 				}
 
 			}
@@ -136,3 +183,12 @@ func main() {
 		}
 	}
 }
+
+func absInit(vx int) int {
+	if vx < 0 {
+		return -vx
+	} else {
+		return vx
+	}
+}
+
