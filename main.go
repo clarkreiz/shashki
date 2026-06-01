@@ -63,11 +63,11 @@ func turn(c Color, ppos PiecePos, state [8][8]Color) ([8][8]Color, bool) {
 		vx := ppos.endX - ppos.startX
 		vy := ppos.endY - ppos.startY
 
-		// cannot move to 1 step back
+		// cannot move 1 step backward
 		if vy == 1 {
 			return [8][8]Color{}, false
 		}
-		// cannot move on piece
+		// cannot move onto a piece
 		if state[ppos.endY][ppos.endX] != None {
 			return [8][8]Color{}, false
 		}
@@ -95,11 +95,11 @@ func turn(c Color, ppos PiecePos, state [8][8]Color) ([8][8]Color, bool) {
 		vx := ppos.endX - ppos.startX
 		vy := ppos.endY - ppos.startY
 
-		// cannot move to 1 step back
+		// cannot move 1 step backward
 		if vy == -1 {
 			return [8][8]Color{}, false
 		}
-		// cannot move on piece
+		// cannot move onto a piece
 		if state[ppos.endY][ppos.endX] != None {
 			return [8][8]Color{}, false
 		}
